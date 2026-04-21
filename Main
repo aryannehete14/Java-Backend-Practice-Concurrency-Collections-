@@ -1,0 +1,57 @@
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.*;
+import java.util.stream.IntStream;
+
+public class Main {
+
+    // Atomic counter
+    private static AtomicInteger requestCounter = new AtomicInteger(0);
+
+    // Thread-safe collection
+    private static ConcurrentHashMap<Integer, String> database = new ConcurrentHashMap<>();
+
+    public static void main(String[] args) {
+
+        int totalRequests = 2000;
+
+        ExecutorService executor = Executors.newFixedThreadPool(10);
+
+        long startTime = System.currentTimeMillis();
+
+        // Using Streams to generate requests
+        IntStream.rangeClosed(1, totalRequests).forEach(id -> {
+            executor.submit(() -> processRequest(id));
+        });
+
+        executor.shutdown();
+
+        try {
+            executor.awaitTermination(1, TimeUnit.MINUTES);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        long endTime = System.currentTimeMillis();
+
+        System.out.println("Total Requests: " + requestCounter.get());
+        System.out.println("Database Size: " + database.size());
+        System.out.println("Time Taken: " + (endTime - startTime) + " ms");
+    }
+
+    private static void processRequest(int requestId) {
+
+        // Atomic increment (thread-safe)
+        requestCounter.incrementAndGet();
+
+        // Simulate processing delay
+        try {
+            Thread.sleep(5);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        // Store safely in ConcurrentHashMap
+        database.put(requestId, "Processed Request " + requestId);
+    }
+}
